@@ -68,7 +68,6 @@ td,th{text-align:left;padding:10px;border-bottom:1px solid #edf0f4;font-size:13p
 <div class="notice">
   <b>Emissão normal:</b> confirme o recebimento do dinheiro e verifique a referência antes de gerar o código. O valor é calculado automaticamente conforme o plano seleccionado.
 </div>
-
 <div class="row">
   <div>
     <label>Nome do comerciante</label>
@@ -79,7 +78,6 @@ td,th{text-align:left;padding:10px;border-bottom:1px solid #edf0f4;font-size:13p
     <input id="clientEmail" type="email" placeholder="cliente@exemplo.com">
   </div>
 </div>
-
 <div class="row">
   <div>
     <label>Plano</label>
@@ -98,7 +96,6 @@ td,th{text-align:left;padding:10px;border-bottom:1px solid #edf0f4;font-size:13p
     </select>
   </div>
 </div>
-
 <div class="row">
   <div>
     <label>Referência / observação</label>
@@ -109,15 +106,12 @@ td,th{text-align:left;padding:10px;border-bottom:1px solid #edf0f4;font-size:13p
     <input id="amount" type="number" min="0" step="1" readonly>
   </div>
 </div>
-
 <label class="confirm">
   <input id="paidConfirm" type="checkbox">
   <span>Confirmo que já recebi e verifiquei o pagamento do cliente no valor exacto do plano seleccionado.</span>
 </label>
-
 <p id="msg" class="muted" role="status" aria-live="polite"></p>
 <button id="issue" disabled>Confirmar e gerar código</button>
-
 <div id="result" class="hidden">
   <div id="code"></div>
   <p id="resultMessage" class="muted"></p>
@@ -137,24 +131,13 @@ td,th{text-align:left;padding:10px;border-bottom:1px solid #edf0f4;font-size:13p
       <button id="refresh" class="secondary">Actualizar histórico</button>
     </div>
   </div>
-
   <p id="historymsg" class="muted" role="status" aria-live="polite"></p>
-
   <div class="scroll">
     <table>
-      <thead>
-        <tr>
-          <th>Email</th>
-          <th>Plano</th>
-          <th>Pagamento</th>
-          <th>Valor</th>
-          <th>Estado</th>
-          <th>Data</th>
-        </tr>
-      </thead>
-      <tbody id="list">
-        <tr><td colspan="6">A carregar…</td></tr>
-      </tbody>
+      <thead><tr>
+        <th>Email</th><th>Plano</th><th>Pagamento</th><th>Valor</th><th>Estado</th><th>Data</th>
+      </tr></thead>
+      <tbody id="list"><tr><td colspan="6">A carregar…</td></tr></tbody>
     </table>
   </div>
 </section>
@@ -164,58 +147,29 @@ td,th{text-align:left;padding:10px;border-bottom:1px solid #edf0f4;font-size:13p
 <script>
 const SUPABASE_URL='https://dhwkbeykydojbejevmaj.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_zDsamaK6XjpozGV533JbNQ_z3n7X28W';
-
 let token='';
 let issued='';
-
 const $=id=>document.getElementById(id);
 const price={'30':199,'90':299,'365':499};
-
 $('amount').value=price[$('plan').value];
 
 function updateIssueButton(){
   $('issue').disabled=!$('paidConfirm').checked;
 }
-
 $('plan').onchange=()=>{
   $('amount').value=price[$('plan').value];
   $('paidConfirm').checked=false;
   updateIssueButton();
 };
-
 $('paidConfirm').onchange=updateIssueButton;
 
 async function api(path,body={},auth=false){
-  const headers={
-    'Content-Type':'application/json',
-    'apikey':SUPABASE_ANON_KEY
-  };
-
-  if(auth){
-    headers.Authorization='Bearer '+token;
-  }
-
-  const response=await fetch(SUPABASE_URL+path,{
-    method:'POST',
-    headers,
-    body:JSON.stringify(body)
-  });
-
+  const headers={'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY};
+  if(auth) headers.Authorization='Bearer '+token;
+  const response=await fetch(SUPABASE_URL+path,{method:'POST',headers,body:JSON.stringify(body)});
   let data={};
-
-  try{
-    data=await response.json();
-  }catch{}
-
-  if(!response.ok){
-    throw new Error(
-      data.message||
-      data.error_description||
-      data.error||
-      'Erro '+response.status
-    );
-  }
-
+  try{data=await response.json()}catch{}
+  if(!response.ok) throw new Error(data.message||data.error_description||data.error||'Erro '+response.status);
   return data;
 }
 
@@ -224,100 +178,54 @@ function addCell(row,value){
   cell.textContent=value==null?'—':String(value);
   row.appendChild(cell);
 }
-
 function formatDate(value){
   if(!value)return '—';
-
   const date=new Date(value);
-
-  return Number.isNaN(date.getTime())
-    ?'—'
-    :date.toLocaleString('pt-MZ');
+  return Number.isNaN(date.getTime())?'—':date.toLocaleString('pt-MZ');
 }
-
 function statusLabel(status){
-  const labels={
-    issued:'Emitida',
-    redeemed:'Activada',
-    revoked:'Revogada'
-  };
-
+  const labels={issued:'Emitida',redeemed:'Activada',revoked:'Revogada'};
   return labels[status]||status||'—';
 }
 
 async function loadHistory(){
   $('historymsg').textContent='A carregar histórico…';
   $('list').replaceChildren();
-
   const loading=document.createElement('tr');
   addCell(loading,'A carregar…');
   loading.firstChild.colSpan=6;
   $('list').appendChild(loading);
-
   try{
-    const data=await api(
-      '/functions/v1/negocius-admin-list',
-      {},
-      true
-    );
-
+    const data=await api('/functions/v1/negocius-admin-list',{},true);
     $('count').textContent=String(data.total_licenses??0);
-
-    $('revenue').textContent=
-      Number(data.total_revenue_mzn??0)
-      .toLocaleString('pt-MZ')+' MT';
-
+    $('revenue').textContent=Number(data.total_revenue_mzn??0).toLocaleString('pt-MZ')+' MT';
     $('list').replaceChildren();
-
     if(!Array.isArray(data.licenses)||data.licenses.length===0){
       const row=document.createElement('tr');
       const cell=document.createElement('td');
-
-      cell.colSpan=6;
-      cell.textContent='Ainda não existem licenças emitidas.';
-
-      row.appendChild(cell);
-      $('list').appendChild(row);
-
+      cell.colSpan=6;cell.textContent='Ainda não existem licenças emitidas.';
+      row.appendChild(cell);$('list').appendChild(row);
     }else{
       for(const item of data.licenses){
         const row=document.createElement('tr');
-
         addCell(row,item.email);
         addCell(row,(item.duration_days??'—')+' dias');
         addCell(row,item.payment_method);
-
-        addCell(
-          row,
-          Number(item.amount_mzn??0)
-          .toLocaleString('pt-MZ')+' MT'
-        );
-
+        addCell(row,Number(item.amount_mzn??0).toLocaleString('pt-MZ')+' MT');
         addCell(row,statusLabel(item.status));
         addCell(row,formatDate(item.created_at));
-
         $('list').appendChild(row);
       }
     }
-
-    $('historymsg').textContent=
-      'Histórico actualizado. São apresentadas as 50 licenças mais recentes.';
-
+    $('historymsg').textContent='Histórico actualizado. São apresentadas as 50 licenças mais recentes.';
   }catch(error){
     $('count').textContent='—';
     $('revenue').textContent='—';
-
     $('list').replaceChildren();
-
     const row=document.createElement('tr');
     const cell=document.createElement('td');
-
-    cell.colSpan=6;
-    cell.textContent='Não foi possível carregar o histórico.';
-
-    row.appendChild(cell);
-    $('list').appendChild(row);
-
+    cell.colSpan=6;cell.textContent='Não foi possível carregar o histórico.';
+    row.appendChild(cell);$('list').appendChild(row);
     $('historymsg').textContent='Erro: '+error.message;
   }
 }
@@ -325,51 +233,33 @@ async function loadHistory(){
 $('loginbtn').onclick=async()=>{
   $('loginmsg').textContent='A entrar…';
   $('loginbtn').disabled=true;
-
   try{
-    const data=await api(
-      '/auth/v1/token?grant_type=password',
-      {
-        email:$('email').value.trim(),
-        password:$('password').value
-      }
-    );
-
+    const data=await api('/auth/v1/token?grant_type=password',{
+      email:$('email').value.trim(),password:$('password').value
+    });
     token=data.access_token;
-
     $('login').classList.add('hidden');
     $('panel').classList.remove('hidden');
     $('logout').classList.remove('hidden');
-
     $('loginmsg').textContent='';
-
     await loadHistory();
-
   }catch(error){
     $('loginmsg').textContent=error.message;
-
-  }finally{
-    $('loginbtn').disabled=false;
-  }
+  }finally{$('loginbtn').disabled=false}
 };
 
 $('logout').onclick=()=>{
-  token='';
-  issued='';
-
+  token='';issued='';
   $('panel').classList.add('hidden');
   $('login').classList.remove('hidden');
   $('logout').classList.add('hidden');
-
   $('password').value='';
   $('result').classList.add('hidden');
   $('paidConfirm').checked=false;
   $('reference').value='';
   $('msg').textContent='';
-
   updateIssueButton();
 };
-
 $('refresh').onclick=loadHistory;
 
 $('issue').onclick=async()=>{
@@ -377,100 +267,50 @@ $('issue').onclick=async()=>{
   const email=$('clientEmail').value.trim();
   const plan=$('plan').value;
   const amount=Number($('amount').value);
-
-  if(!name){
-    $('msg').textContent='Indique o nome do comerciante.';
-    $('client').focus();
-    return;
-  }
-
+  if(!name){$('msg').textContent='Indique o nome do comerciante.';$('client').focus();return}
   if(!email||!$('clientEmail').checkValidity()){
-    $('msg').textContent='Indique um email válido da conta Negocius.';
-    $('clientEmail').focus();
-    return;
+    $('msg').textContent='Indique um email válido da conta Negocius.';$('clientEmail').focus();return;
   }
-
   if(!price[plan]||amount!==price[plan]){
-    $('msg').textContent='O valor não corresponde ao plano seleccionado.';
-    return;
+    $('msg').textContent='O valor não corresponde ao plano seleccionado.';return;
   }
-
   if(!$('reference').value.trim()){
-    $('msg').textContent='Indique a referência ou observação do pagamento.';
-    $('reference').focus();
-    return;
+    $('msg').textContent='Indique a referência ou observação do pagamento.';$('reference').focus();return;
   }
-
   if(!$('paidConfirm').checked){
-    $('msg').textContent='Confirme o recebimento real do pagamento antes de continuar.';
-    return;
+    $('msg').textContent='Confirme o recebimento real do pagamento antes de continuar.';return;
   }
-
   $('issue').disabled=true;
   $('msg').textContent='A enviar pedido…';
   $('result').classList.add('hidden');
-
   try{
-    const data=await api(
-      '/functions/v1/negocius-admin',
-      {
-        customer_name:name,
-        email,
-        duration_days:Number(plan),
-        payment_method:$('method').value,
-        payment_reference:$('reference').value.trim()
-      },
-      true
-    );
-
-    if(!data.code){
-      throw new Error('A função respondeu sem devolver um código.');
-    }
-
+    const data=await api('/functions/v1/negocius-admin',{
+      customer_name:name,email,duration_days:Number(plan),
+      payment_method:$('method').value,
+      payment_reference:$('reference').value.trim()
+    },true);
+    if(!data.code)throw new Error('A função respondeu sem devolver um código.');
     issued=data.code;
-
     $('code').textContent=issued;
     $('result').classList.remove('hidden');
-
-    $('resultMessage').textContent=
-      'Licença paga criada. Valor: '+data.amount_mzn+' MT.';
-
+    $('resultMessage').textContent='Licença paga criada. Valor: '+data.amount_mzn+' MT.';
     $('msg').textContent='Código gerado e guardado no servidor.';
-
     $('paidConfirm').checked=false;
     $('reference').value='';
-
     await loadHistory();
-
   }catch(error){
     $('msg').textContent='Não foi possível gerar: '+error.message;
-
-  }finally{
-    updateIssueButton();
-  }
+  }finally{updateIssueButton()}
 };
 
 $('copy').onclick=async()=>{
   if(!issued)return;
-
-  try{
-    await navigator.clipboard.writeText(issued);
-    $('copy').textContent='Copiado ✓';
-
-  }catch{
-    $('msg').textContent=
-      'Não foi possível copiar automaticamente. Seleccione o código e copie-o.';
-  }
+  try{await navigator.clipboard.writeText(issued);$('copy').textContent='Copiado ✓'}
+  catch{$('msg').textContent='Não foi possível copiar automaticamente. Seleccione o código e copie-o.'}
 };
-
 $('wa').onclick=()=>{
   if(!issued)return;
-
-  window.open(
-    'https://wa.me/?text='+
-    encodeURIComponent('A sua licença Negocius: '+issued),
-    '_blank'
-  );
+  window.open('https://wa.me/?text='+encodeURIComponent('A sua licença Negocius: '+issued),'_blank');
 };
 </script>
 </body>
