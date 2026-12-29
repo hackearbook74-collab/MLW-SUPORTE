@@ -5,7 +5,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MLW SUPORTE | Painel de Licenças</title>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f6f8;color:#182230;font:15px system-ui,Segoe UI,Arial}
@@ -23,7 +22,7 @@ button{border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:poin
 button.secondary{background:#e9eef3;color:#1c2938}
 button:disabled{opacity:.5;cursor:not-allowed}
 .row{display:flex;gap:10px;flex-wrap:wrap}
-.row>*{flex:1}
+.row>*{flex:1;min-width:0}
 .hidden{display:none!important}
 .notice{padding:12px;border-radius:10px;background:#fff7e6;color:#805400;font-size:13px}
 .confirm{display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:13px}
@@ -32,14 +31,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .danger{background:#fff0f0;color:#a32626}
 #code{font:700 19px ui-monospace,monospace;word-break:break-all;background:#eef8f4;padding:14px;border-radius:10px;margin:12px 0}
 table{width:100%;border-collapse:collapse}
-td,th{text-align:left;padding:10px;border-bottom:1px solid #edf0f4;font-size:13px}
+td,th{text-align:left;padding:10px;border-bottom:1px solid #edf0f4;font-size:13px;white-space:nowrap}
 .scroll{overflow:auto}
 </style>
 </head>
-
 <body>
 <main>
-
 <header class="top">
   <div>
     <div class="brand">MLW SUPORTE · NEGOCIUS</div>
@@ -51,19 +48,15 @@ td,th{text-align:left;padding:10px;border-bottom:1px solid #edf0f4;font-size:13p
 <section id="login" class="card">
   <h2>Acesso administrativo</h2>
   <p class="muted">Entre com a conta autorizada da MLW SUPORTE.</p>
-
   <label>Email</label>
   <input id="email" type="email" autocomplete="username" placeholder="Email de administrador">
-
   <label>Senha</label>
   <input id="password" type="password" autocomplete="current-password">
-
-  <p id="loginmsg" class="muted"></p>
+  <p id="loginmsg" class="muted" role="status" aria-live="polite"></p>
   <button id="loginbtn">Entrar</button>
 </section>
 
 <section id="panel" class="hidden">
-
 <div class="grid">
   <div class="stat">Licenças emitidas<b id="count">—</b></div>
   <div class="stat">Receita registada<b id="revenue">—</b></div>
@@ -71,14 +64,9 @@ td,th{text-align:left;padding:10px;border-bottom:1px solid #edf0f4;font-size:13p
 </div>
 
 <section class="card">
-
 <h2>Emitir licença</h2>
-
 <div class="notice">
-  <b>Emissão normal:</b> confirme o recebimento do dinheiro antes de gerar o código.
-  <br><br>
-  <b>Teste interno:</b> escreva exactamente TESTE_INTERNO no campo de referência.
-  A emissão será gratuita e não exigirá confirmação de pagamento.
+  <b>Emissão normal:</b> confirme o recebimento do dinheiro e verifique a referência antes de gerar o código. O valor é calculado automaticamente conforme o plano seleccionado.
 </div>
 
 <div class="row">
@@ -86,7 +74,6 @@ td,th{text-align:left;padding:10px;border-bottom:1px solid #edf0f4;font-size:13p
     <label>Nome do comerciante</label>
     <input id="client" placeholder="Nome da loja / comerciante">
   </div>
-
   <div>
     <label>Email da conta Negocius</label>
     <input id="clientEmail" type="email" placeholder="cliente@exemplo.com">
@@ -102,7 +89,6 @@ td,th{text-align:left;padding:10px;border-bottom:1px solid #edf0f4;font-size:13p
       <option value="365">365 dias — 499 MT</option>
     </select>
   </div>
-
   <div>
     <label>Pagamento confirmado por</label>
     <select id="method">
@@ -116,9 +102,8 @@ td,th{text-align:left;padding:10px;border-bottom:1px solid #edf0f4;font-size:13p
 <div class="row">
   <div>
     <label>Referência / observação</label>
-    <input id="reference" placeholder="Referência ou TESTE_INTERNO">
+    <input id="reference" placeholder="Referência do pagamento">
   </div>
-
   <div>
     <label>Valor recebido (MT)</label>
     <input id="amount" type="number" min="0" step="1" readonly>
@@ -131,7 +116,6 @@ td,th{text-align:left;padding:10px;border-bottom:1px solid #edf0f4;font-size:13p
 </label>
 
 <p id="msg" class="muted" role="status" aria-live="polite"></p>
-
 <button id="issue" disabled>Confirmar e gerar código</button>
 
 <div id="result" class="hidden">
@@ -141,12 +125,20 @@ td,th{text-align:left;padding:10px;border-bottom:1px solid #edf0f4;font-size:13p
   <button id="wa" class="secondary">Enviar por WhatsApp</button>
   <p class="muted">O código está associado ao email indicado e poderá ser activado na aplicação Negocius.</p>
 </div>
-
 </section>
 
 <section class="card">
-  <h2>Licenças emitidas</h2>
-  <p class="muted">A lista será carregada do servidor depois de instalada a funcionalidade de consulta.</p>
+  <div class="row" style="align-items:center">
+    <div>
+      <h2>Licenças emitidas</h2>
+      <p class="muted">Histórico consultado directamente no servidor.</p>
+    </div>
+    <div style="flex:0 0 auto">
+      <button id="refresh" class="secondary">Actualizar histórico</button>
+    </div>
+  </div>
+
+  <p id="historymsg" class="muted" role="status" aria-live="polite"></p>
 
   <div class="scroll">
     <table>
@@ -155,52 +147,34 @@ td,th{text-align:left;padding:10px;border-bottom:1px solid #edf0f4;font-size:13p
           <th>Email</th>
           <th>Plano</th>
           <th>Pagamento</th>
+          <th>Valor</th>
           <th>Estado</th>
+          <th>Data</th>
         </tr>
       </thead>
       <tbody id="list">
-        <tr><td colspan="4">Aguardando ligação ao Supabase.</td></tr>
+        <tr><td colspan="6">A carregar…</td></tr>
       </tbody>
     </table>
   </div>
 </section>
-
 </section>
 </main>
 
 <script>
 const SUPABASE_URL='https://dhwkbeykydojbejevmaj.supabase.co';
-
 const SUPABASE_ANON_KEY='sb_publishable_zDsamaK6XjpozGV533JbNQ_z3n7X28W';
 
 let token='';
 let issued='';
 
 const $=id=>document.getElementById(id);
-
-const price={
-  '30':199,
-  '90':299,
-  '365':499
-};
+const price={'30':199,'90':299,'365':499};
 
 $('amount').value=price[$('plan').value];
 
-function isInternalTest(){
-  return $('reference').value.trim()==='TESTE_INTERNO';
-}
-
 function updateIssueButton(){
-  const test=isInternalTest();
-  const confirmed=$('paidConfirm').checked;
-
-  $('issue').disabled=!test&&!confirmed;
-
-  if(test){
-    $('msg').textContent='Modo de teste interno: emissão gratuita.';
-  }else{
-    $('msg').textContent='';
-  }
+  $('issue').disabled=!$('paidConfirm').checked;
 }
 
 $('plan').onchange=()=>{
@@ -209,11 +183,9 @@ $('plan').onchange=()=>{
   updateIssueButton();
 };
 
-$('reference').oninput=updateIssueButton;
 $('paidConfirm').onchange=updateIssueButton;
 
-async function api(path,body,auth=false){
-
+async function api(path,body={},auth=false){
   const headers={
     'Content-Type':'application/json',
     'apikey':SUPABASE_ANON_KEY
@@ -247,12 +219,114 @@ async function api(path,body,auth=false){
   return data;
 }
 
-$('loginbtn').onclick=async()=>{
+function addCell(row,value){
+  const cell=document.createElement('td');
+  cell.textContent=value==null?'—':String(value);
+  row.appendChild(cell);
+}
 
-  $('loginmsg').textContent='A entrar…';
+function formatDate(value){
+  if(!value)return '—';
+
+  const date=new Date(value);
+
+  return Number.isNaN(date.getTime())
+    ?'—'
+    :date.toLocaleString('pt-MZ');
+}
+
+function statusLabel(status){
+  const labels={
+    issued:'Emitida',
+    redeemed:'Activada',
+    revoked:'Revogada'
+  };
+
+  return labels[status]||status||'—';
+}
+
+async function loadHistory(){
+  $('historymsg').textContent='A carregar histórico…';
+  $('list').replaceChildren();
+
+  const loading=document.createElement('tr');
+  addCell(loading,'A carregar…');
+  loading.firstChild.colSpan=6;
+  $('list').appendChild(loading);
 
   try{
+    const data=await api(
+      '/functions/v1/negocius-admin-list',
+      {},
+      true
+    );
 
+    $('count').textContent=String(data.total_licenses??0);
+
+    $('revenue').textContent=
+      Number(data.total_revenue_mzn??0)
+      .toLocaleString('pt-MZ')+' MT';
+
+    $('list').replaceChildren();
+
+    if(!Array.isArray(data.licenses)||data.licenses.length===0){
+      const row=document.createElement('tr');
+      const cell=document.createElement('td');
+
+      cell.colSpan=6;
+      cell.textContent='Ainda não existem licenças emitidas.';
+
+      row.appendChild(cell);
+      $('list').appendChild(row);
+
+    }else{
+      for(const item of data.licenses){
+        const row=document.createElement('tr');
+
+        addCell(row,item.email);
+        addCell(row,(item.duration_days??'—')+' dias');
+        addCell(row,item.payment_method);
+
+        addCell(
+          row,
+          Number(item.amount_mzn??0)
+          .toLocaleString('pt-MZ')+' MT'
+        );
+
+        addCell(row,statusLabel(item.status));
+        addCell(row,formatDate(item.created_at));
+
+        $('list').appendChild(row);
+      }
+    }
+
+    $('historymsg').textContent=
+      'Histórico actualizado. São apresentadas as 50 licenças mais recentes.';
+
+  }catch(error){
+    $('count').textContent='—';
+    $('revenue').textContent='—';
+
+    $('list').replaceChildren();
+
+    const row=document.createElement('tr');
+    const cell=document.createElement('td');
+
+    cell.colSpan=6;
+    cell.textContent='Não foi possível carregar o histórico.';
+
+    row.appendChild(cell);
+    $('list').appendChild(row);
+
+    $('historymsg').textContent='Erro: '+error.message;
+  }
+}
+
+$('loginbtn').onclick=async()=>{
+  $('loginmsg').textContent='A entrar…';
+  $('loginbtn').disabled=true;
+
+  try{
     const data=await api(
       '/auth/v1/token?grant_type=password',
       {
@@ -269,15 +343,17 @@ $('loginbtn').onclick=async()=>{
 
     $('loginmsg').textContent='';
 
-  }catch(error){
+    await loadHistory();
 
+  }catch(error){
     $('loginmsg').textContent=error.message;
 
+  }finally{
+    $('loginbtn').disabled=false;
   }
 };
 
 $('logout').onclick=()=>{
-
   token='';
   issued='';
 
@@ -287,22 +363,22 @@ $('logout').onclick=()=>{
 
   $('password').value='';
   $('result').classList.add('hidden');
-
   $('paidConfirm').checked=false;
   $('reference').value='';
+  $('msg').textContent='';
 
   updateIssueButton();
 };
 
-$('issue').onclick=async()=>{
+$('refresh').onclick=loadHistory;
 
+$('issue').onclick=async()=>{
   const name=$('client').value.trim();
   const email=$('clientEmail').value.trim();
   const plan=$('plan').value;
   const amount=Number($('amount').value);
-  const test=isInternalTest();
 
-  if(!test&&!name){
+  if(!name){
     $('msg').textContent='Indique o nome do comerciante.';
     $('client').focus();
     return;
@@ -314,17 +390,19 @@ $('issue').onclick=async()=>{
     return;
   }
 
-  if(amount!==price[plan]){
+  if(!price[plan]||amount!==price[plan]){
     $('msg').textContent='O valor não corresponde ao plano seleccionado.';
     return;
   }
 
-  if(!test&&!$('paidConfirm').checked){
-    $('msg').textContent='Confirme o recebimento real do pagamento antes de continuar.';
+  if(!$('reference').value.trim()){
+    $('msg').textContent='Indique a referência ou observação do pagamento.';
+    $('reference').focus();
     return;
   }
 
-  if(test&&!confirm('Vai emitir uma licença de TESTE INTERNO por 0 MT. Deseja continuar?')){
+  if(!$('paidConfirm').checked){
+    $('msg').textContent='Confirme o recebimento real do pagamento antes de continuar.';
     return;
   }
 
@@ -333,7 +411,6 @@ $('issue').onclick=async()=>{
   $('result').classList.add('hidden');
 
   try{
-
     const data=await api(
       '/functions/v1/negocius-admin',
       {
@@ -355,34 +432,38 @@ $('issue').onclick=async()=>{
     $('code').textContent=issued;
     $('result').classList.remove('hidden');
 
-    $('resultMessage').textContent=data.test
-      ?'Licença de teste interno criada. Valor: 0 MT.'
-      :'Licença paga criada. Valor: '+data.amount_mzn+' MT.';
+    $('resultMessage').textContent=
+      'Licença paga criada. Valor: '+data.amount_mzn+' MT.';
 
     $('msg').textContent='Código gerado e guardado no servidor.';
 
-  }catch(error){
+    $('paidConfirm').checked=false;
+    $('reference').value='';
 
+    await loadHistory();
+
+  }catch(error){
     $('msg').textContent='Não foi possível gerar: '+error.message;
 
   }finally{
-
     updateIssueButton();
-
   }
 };
 
 $('copy').onclick=async()=>{
-
   if(!issued)return;
 
-  await navigator.clipboard.writeText(issued);
-  $('copy').textContent='Copiado ✓';
+  try{
+    await navigator.clipboard.writeText(issued);
+    $('copy').textContent='Copiado ✓';
 
+  }catch{
+    $('msg').textContent=
+      'Não foi possível copiar automaticamente. Seleccione o código e copie-o.';
+  }
 };
 
 $('wa').onclick=()=>{
-
   if(!issued)return;
 
   window.open(
@@ -390,9 +471,7 @@ $('wa').onclick=()=>{
     encodeURIComponent('A sua licença Negocius: '+issued),
     '_blank'
   );
-
 };
 </script>
-
 </body>
 </html>
